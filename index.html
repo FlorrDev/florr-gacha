@@ -917,12 +917,94 @@ return pool[Math.floor(Math.random() * pool.length)];
     users[key] = { name: rawUser, pass: btoa(pass) };
     localStorage.setItem("florr_accounts", JSON.stringify(users));
     activeUser = key;
+   <script>
+(function() {
+  const btn = document.getElementById("florr-profile-btn");
+  const modal = document.getElementById("florr-profile-modal");
+  const closeX = document.getElementById("florr-close-x");
+  const loginBtn = document.getElementById("florr-login-btn");
+  const regBtn = document.getElementById("florr-reg-btn");
+  const saveBtn = document.getElementById("florr-save-btn");
+  const logoutBtn = document.getElementById("florr-logout-btn");
+
+  let activeUser = localStorage.getItem("florr_active_user") || null;
+
+  function refreshUI() {
+    const users = JSON.parse(localStorage.getItem("florr_accounts") || "{}");
+    if (activeUser && users[activeUser]) {
+      if (btn) btn.textContent = "👤 " + users[activeUser].name;
+      document.getElementById("florr-display-name").textContent = users[activeUser].name;
+      document.getElementById("florr-auth-view").style.display = "none";
+      document.getElementById("florr-account-view").style.display = "block";
+    } else {
+      if (btn) btn.textContent = "👤 Guest";
+      document.getElementById("florr-auth-view").style.display = "block";
+      document.getElementById("florr-account-view").style.display = "none";
+    }
+  }
+
+  function saveNow() {
+    if (!activeUser) return;
+    const snapshot = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith("florr_accounts") && !k.startsWith("florr_active_user") && !k.startsWith("florr_save_")) {
+        snapshot[k] = localStorage.getItem(k);
+      }
+    }
+    localStorage.setItem("florr_save_" + activeUser, JSON.stringify(snapshot));
+    const saveMsg = document.getElementById("florr-save-msg");
+    if (saveMsg) saveMsg.textContent = "Saved at " + new Date().toLocaleTimeString();
+  }
+
+  function loadNow(userKey) {
+    const raw = localStorage.getItem("florr_save_" + userKey);
+    if (!raw) return;
+    const snapshot = JSON.parse(raw);
+    Object.keys(snapshot).forEach(k => localStorage.setItem(k, snapshot[k]));
+    location.reload();
+  }
+
+  if (btn) {
+    btn.style.pointerEvents = "auto";
+    btn.style.zIndex = "2147483647";
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      document.getElementById("florr-auth-msg").textContent = "";
+      modal.style.display = "flex";
+      modal.style.zIndex = "2147483647";
+      refreshUI();
+    };
+  }
+
+  // Closes modal when clicking X OR clicking outside the box
+  if (closeX) closeX.onclick = () => { modal.style.display = "none"; };
+  if (modal) {
+    modal.onclick = (e) => {
+      if (e.target === modal) modal.style.display = "none";
+    };
+  }
+
+  if (regBtn) regBtn.onclick = () => {
+    const rawUser = document.getElementById("florr-user-in").value.trim();
+    const pass = document.getElementById("florr-pass-in").value;
+    const msg = document.getElementById("florr-auth-msg");
+    if (rawUser.length < 3) return (msg.textContent = "Username needs 3+ chars.");
+    if (pass.length < 3) return (msg.textContent = "Password needs 3+ chars.");
+
+    const users = JSON.parse(localStorage.getItem("florr_accounts") || "{}");
+    const key = rawUser.toLowerCase();
+    if (users[key]) return (msg.textContent = "Username taken!");
+
+    users[key] = { name: rawUser, pass: btoa(pass) };
+    localStorage.setItem("florr_accounts", JSON.stringify(users));
+    activeUser = key;
     localStorage.setItem("florr_active_user", key);
     saveNow();
     refreshUI();
-  });
+  };
 
-  loginBtn.addEventListener("click", () => {
+  if (loginBtn) loginBtn.onclick = () => {
     const rawUser = document.getElementById("florr-user-in").value.trim();
     const pass = document.getElementById("florr-pass-in").value;
     const msg = document.getElementById("florr-auth-msg");
@@ -935,37 +1017,26 @@ return pool[Math.floor(Math.random() * pool.length)];
     activeUser = key;
     localStorage.setItem("florr_active_user", key);
     loadNow(key);
-  });
+  };
 
-  saveBtn.addEventListener("click", saveNow);
+  if (saveBtn) saveBtn.onclick = saveNow;
 
-  logoutBtn.addEventListener("click", () => {
+  if (logoutBtn) logoutBtn.onclick = () => {
     saveNow();
     localStorage.removeItem("florr_active_user");
-    // Clear active session keys so next player starts fresh
     Object.keys(localStorage).forEach(k => {
       if (!k.startsWith("florr_accounts") && !k.startsWith("florr_save_")) {
         localStorage.removeItem(k);
       }
     });
     location.reload();
-  });
+  };
 
   refreshUI();
   setInterval(saveNow, 5000);
 })();
 </script>
-<script>
-document.querySelectorAll("#florr-profile-btn").forEach(b => {
-  b.style.pointerEvents = "auto";
-  b.style.zIndex = "2147483647";
-  b.onclick = function(e) {
-    e.stopPropagation();
-    const m = document.getElementById("florr-profile-modal");
-    if (!m) return alert("Error: florr-profile-modal is missing from HTML!");
-    m.style.display = "flex";
-    m.style.zIndex = "2147483647";
-  };
-});
-</script>
+</body>
+</html>
+
 

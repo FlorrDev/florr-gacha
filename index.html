@@ -678,3 +678,171 @@ function getRandomPetalForRarity(rolledRarity) {
   const eligible = FLORR_PETALS.filter(p => RARITY_ORDER.indexOf(p.minRarity) <= rolledIdx);
   return eligible[Math.floor(Math.random() * eligible.length)];
 }
+<!-- ONE-BOX MOD BUTTON & MENU WITH INFINITE ROLL (Paste inside <body>) -->
+<button id="florr-mod-btn" onclick="florrOpenMod()" style="padding:6px 12px; font-weight:bold; background:#2b2b2b; color:#ff6b6b; border:2px solid #ff6b6b; border-radius:6px; cursor:pointer; font-size:13px;">🛡️ Mod</button>
+
+<div id="florr-mod-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); align-items:center; justify-content:center; z-index:10000; font-family:sans-serif;">
+  <div style="background:#262626; color:#fff; padding:20px; border-radius:12px; border:3px solid #ff6b6b; width:300px; text-align:center; position:relative;">
+    <span onclick="document.getElementById('florr-mod-modal').style.display='none'" style="position:absolute; top:8px; right:12px; font-size:22px; cursor:pointer; color:#aaa;">&times;</span>
+    <h3 style="margin-top:0; color:#ff6b6b;">🛡️ Mod Menu</h3>
+
+    <!-- Target Player Username -->
+    <input id="mod-target-user" type="text" placeholder="Target Player Username" style="width:92%; padding:8px; margin-bottom:10px; border-radius:6px; border:2px solid #1a1a1a; background:#1b1b1b; color:#fff;">
+
+    <!-- Grant Stars Section -->
+    <div style="background:#1f1f1f; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #333;">
+      <div style="font-size:12px; color:#ffe65d; font-weight:bold; margin-bottom:6px;">Grant Stars</div>
+      <div style="display:flex; gap:6px;">
+        <input id="mod-stars-amt" type="number" placeholder="Amount" value="1000" style="width:55%; padding:6px; border-radius:5px; border:1px solid #444; background:#2b2b2b; color:#fff;">
+        <button onclick="modGrantStars()" style="width:45%; padding:6px; background:#ffe65d; color:#111; font-weight:bold; border:none; border-radius:5px; cursor:pointer;">Give Stars</button>
+      </div>
+    </div>
+
+    <!-- Grant Petals Section -->
+    <div style="background:#1f1f1f; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #333;">
+      <div style="font-size:12px; color:#7eef6d; font-weight:bold; margin-bottom:6px;">Grant Petals</div>
+      <select id="mod-petal-select" style="width:100%; padding:6px; margin-bottom:6px; border-radius:5px; border:1px solid #444; background:#2b2b2b; color:#fff;"></select>
+      <div style="display:flex; gap:6px; margin-bottom:6px;">
+        <select id="mod-rarity-select" style="width:65%; padding:6px; border-radius:5px; border:1px solid #444; background:#2b2b2b; color:#fff;">
+          <option>Common</option><option>Unusual</option><option>Rare</option><option>Epic</option>
+          <option>Legendary</option><option>Mythic</option><option>Ultra</option><option>Super</option>
+          <option>Eternal</option><option>Unique</option>
+        </select>
+        <input id="mod-petal-qty" type="number" value="1" min="1" style="width:35%; padding:6px; border-radius:5px; border:1px solid #444; background:#2b2b2b; color:#fff;">
+      </div>
+      <button onclick="modGrantPetal()" style="width:100%; padding:7px; background:#7eef6d; color:#111; font-weight:bold; border:none; border-radius:5px; cursor:pointer;">Give Petals</button>
+    </div>
+
+    <!-- Infinite Roll & No Pack Limit Toggle -->
+    <button id="mod-infinite-btn" onclick="modToggleInfinite()" style="width:100%; padding:9px; background:#444; color:#fff; font-weight:bold; border:2px solid #1a1a1a; border-radius:6px; cursor:pointer;">♾️ Infinite: OFF</button>
+
+    <div id="mod-status-msg" style="font-size:12px; margin-top:10px; min-height:16px; color:#7eef6d;"></div>
+  </div>
+</div>
+
+<script>
+// === 1. SET YOUR MOD PASSWORD ===
+const MOD_PASSWORD = "modpassword"; // Change this to your secret password!
+let isModAuthenticated = false;
+window.isInfiniteRoll = false;
+let infiniteLoopTimer = null;
+
+// === 2. OPEN & AUTHENTICATE ===
+function florrOpenMod() {
+  if (!isModAuthenticated) {
+    const attempt = prompt("Enter Mod Password:");
+    if (attempt !== MOD_PASSWORD) {
+      alert("Incorrect Mod Password!");
+      return;
+    }
+    isModAuthenticated = true;
+
+    const select = document.getElementById("mod-petal-select");
+    if (typeof FLORR_PETALS !== "undefined" && select.options.length === 0) {
+      FLORR_PETALS.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.name;
+        opt.textContent = p.name;
+        select.appendChild(opt);
+      });
+    }
+  }
+  document.getElementById("mod-status-msg").textContent = "";
+  document.getElementById("florr-mod-modal").style.display = "flex";
+}
+
+// === 3. INFINITE ROLL & NO PACK LIMIT TOGGLE ===
+function modToggleInfinite() {
+  window.isInfiniteRoll = !window.isInfiniteRoll;
+  const btn = document.getElementById("mod-infinite-btn");
+  const msg = document.getElementById("mod-status-msg");
+
+  if (window.isInfiniteRoll) {
+    btn.textContent = "♾️ Infinite: ON";
+    btn.style.background = "#70a1ff";
+    btn.style.color = "#111";
+    msg.style.color = "#70a1ff";
+    msg.textContent = "Infinite rolls & no pack limit active!";
+
+    // Auto-refill currency & reset pack limits every 250ms while active
+    infiniteLoopTimer = setInterval(() => {
+      // Replace/uncomment with your exact variable names if needed:
+      if (typeof stars !== "undefined") stars = 999999999;
+      if (typeof coins !== "undefined") coins = 999999999;
+      if (typeof packsOpened !== "undefined") packsOpened = 0;
+      if (typeof packCount !== "undefined") packCount = 0;
+      if (typeof maxPacks !== "undefined") maxPacks = Infinity;
+    }, 250);
+  } else {
+    btn.textContent = "♾️ Infinite: OFF";
+    btn.style.background = "#444";
+    btn.style.color = "#fff";
+    msg.style.color = "#aaa";
+    msg.textContent = "Infinite mode turned off.";
+    clearInterval(infiniteLoopTimer);
+  }
+}
+
+// === 4. HELPER TO LOAD & SAVE TARGET ACCOUNT ===
+function getTargetAccountSave(rawUsername) {
+  const key = rawUsername.trim().toLowerCase();
+  const msg = document.getElementById("mod-status-msg");
+  if (!key) {
+    msg.style.color = "#ff6b6b";
+    msg.textContent = "Please enter a username!";
+    return null;
+  }
+
+  const users = JSON.parse(localStorage.getItem("florr_accounts") || "{}");
+  if (!users[key]) {
+    msg.style.color = "#ff6b6b";
+    msg.textContent = `Account "${rawUsername}" not found!`;
+    return null;
+  }
+
+  if (typeof florrCurrentUser !== "undefined" && florrCurrentUser === key && typeof florrSaveProgress === "function") {
+    florrSaveProgress();
+  }
+
+  const saveData = JSON.parse(localStorage.getItem("florr_save_" + key) || "{}");
+  return { key, displayName: users[key].name, saveData };
+}
+
+function finishModGrant(target, successText) {
+  localStorage.setItem("florr_save_" + target.key, JSON.stringify(target.saveData));
+
+  if (typeof florrCurrentUser !== "undefined" && florrCurrentUser === target.key && typeof applyPlayerData === "function") {
+    applyPlayerData(target.saveData);
+  }
+
+  const msg = document.getElementById("mod-status-msg");
+  msg.style.color = "#7eef6d";
+  msg.textContent = successText;
+}
+
+// === 5. GRANT STARS & PETALS ===
+function modGrantStars() {
+  const target = getTargetAccountSave(document.getElementById("mod-target-user").value);
+  if (!target) return;
+
+  const amount = parseInt(document.getElementById("mod-stars-amt").value) || 0;
+  target.saveData.stars = (target.saveData.stars || 0) + amount;
+
+  finishModGrant(target, `Gave ${amount} Stars to ${target.displayName}!`);
+}
+
+function modGrantPetal() {
+  const target = getTargetAccountSave(document.getElementById("mod-target-user").value);
+  if (!target) return;
+
+  const petal = document.getElementById("mod-petal-select").value;
+  const rarity = document.getElementById("mod-rarity-select").value;
+  const qty = parseInt(document.getElementById("mod-petal-qty").value) || 1;
+
+  if (!target.saveData.inventory) target.saveData.inventory = {};
+  const itemKey = `${petal}_${rarity}`;
+  target.saveData.inventory[itemKey] = (target.saveData.inventory[itemKey] || 0) + qty;
+
+  finishModGrant(target, `Gave ${qty}x ${rarity} ${petal} to ${target.displayName}!`);
+}
+</script>

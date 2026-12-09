@@ -981,4 +981,17 @@ return pool[Math.floor(Math.random() * pool.length)];
   setInterval(saveNow, 5000);
 })();
 </script>
+<script>
+document.querySelectorAll("#florr-profile-btn").forEach(b => {
+  b.style.pointerEvents = "auto";
+  b.style.zIndex = "2147483647";
+  b.onclick = function(e) {
+    e.stopPropagation();
+    const m = document.getElementById("florr-profile-modal");
+    if (!m) return alert("Error: florr-profile-modal is missing from HTML!");
+    m.style.display = "flex";
+    m.style.zIndex = "2147483647";
+  };
+});
+</script>
 

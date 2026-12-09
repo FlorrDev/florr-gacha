@@ -1039,5 +1039,6 @@ return pool[Math.floor(Math.random() * pool.length)];
    <script>document.body.innerHTML=document.body.innerHTML.replace(/\/\/ === 1\. PUT YOUR GAME VARIABLES HERE ===[\s\S]*?setInterval\(florrSaveProgress,\s*10000\);\s*\}\);\s*\}/g,"");</script>
 </body>
 </html>
+<script>setTimeout(()=>{let w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(n.nodeValue.includes("PUT YOUR GAME VARIABLES HERE"))n.nodeValue="";},100);</script>
 
 

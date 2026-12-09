@@ -1,1 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>florr.io gacha</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; font-family: 'Ubuntu', 'Segoe UI', sans-serif; }
+  body {
+    margin: 0; color: #fff; background-color: #1ea761;
+    background-image: linear-gradient(rgba(0,0,0,0.08) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,0.08) 2px, transparent 2px);
+    background-size: 42px 42px; padding-bottom: 82px; overflow-x: hidden;
+  }
+  .ol { text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 2px 0 #000; }
+  .hud {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    padding: 10px 12px; background: rgba(15, 20, 18, 0.78); backdrop-filter: blur(5px);
+    border-bottom: 3px solid #000; position: sticky; top: 0; z-index: 30; font-size: 12px; font-weight: 800;
+  }
+  .pill { background: #262e2a; border: 2.5px solid #000; border-radius: 10px; padding: 5px 10px; display: flex; align-items: center; gap: 6px; }
+  .pill.tap { cursor: pointer; background: #313b36; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px; text-align: center; }
+  .view { display: none; }
+  .view.active { display: block; animation: fade 0.15s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  h1 { margin: 4px 0 2px; font-size: 22px; letter-spacing: 0.5px; }
+  .sub { font-size: 12px; opacity: 0.9; margin-bottom: 12px; font-weight: 700; }
+  .stage-box {
+    background: rgba(0,0,0,0.25); border: 3px solid rgba(0,0,0,0.45); border-radius: 16px;
+    width: 170px; height: 170px; margin: 0 auto 12px; position: relative; display: flex; align-items: center; justify-content: center;
+  }
+  .flower-body { width: 44px; height: 44px; border-radius: 50%; background: #ffe65d; border: 3.5px solid #000; position: relative; z-index: 5; }
+  .eye { width: 5px; height: 7px; background: #000; border-radius: 50%; position: absolute; top: 14px; }
+  .eye.l { left: 11px; } .eye.r { right: 11px; }
+  .mouth { width: 12px; height: 6px; border-bottom: 3px solid #000; border-radius: 0 0 10px 10px; position: absolute; bottom: 10px; left: 12.5px; }
+  .orbit-ring { position: absolute; width: 130px; height: 130px; animation: spin 5s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .orbit-petal { position: absolute; width: 26px; height: 26px; top: 50%; left: 50%; margin: -13px; display: flex; align-items: center; justify-content: center; }
+  .pack-btn {
+    background: #f5c242; border: 4px solid #000; border-radius: 16px; width: 210px; margin: 6px auto;
+    padding: 16px; cursor: pointer; box-shadow: inset 0 -6px 0 #c9961e, 0 5px 0 rgba(0,0,0,0.3);
+  }
+  .pack-btn:active { transform: translateY(3px); }
+  .shake { animation: shake 0.35s ease; }
+  @keyframes shake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-7deg) scale(1.05)} 75%{transform:rotate(7deg) scale(1.05)} }
+  .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 12px; }
+  .tile {
+    width: 74px; height: 74px; border: 3.5px solid rgba(0,0,0,0.6); border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.22), 0 3px 0 rgba(0,0,0,0.25); cursor: pointer;
+  }
+  .tile.pop { animation: popIn 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28) backwards; }
+  @keyframes popIn { from { transform: scale(0.3) rotate(-10deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+  .tile.glow { box-shadow: 0 0 16px #fff, inset 0 -4px 0 rgba(0,0,0,0.22); border-color: #fff; }
+  .tile svg { width: 36px; height: 36px; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.35)); }
+  .t-name { font-size: 10px; font-weight: 800; margin-top: 2px; }
+  .t-cnt { position: absolute; top: -6px; right: -6px; background: #1c221f; border: 2px solid #000; border-radius: 6px; padding: 1px 5px; font-size: 10px; font-weight: 800; }
+  .loadout { display: flex; justify-content: center; gap: 6px; margin: 10px 0; }
+  .slot { width: 54px; height: 54px; background: rgba(0,0,0,0.35); border: 3px dashed rgba(255,255,255,0.3); border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .card {
+    background: rgba(24, 30, 27, 0.82); border: 3px solid #000; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; text-align: left;
+  }
+  .btn { border: 2.5px solid #000; border-radius: 8px; padding: 7px 11px; color: #fff; font-weight: 800; font-size: 11px; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25); }
+  .btn:active { transform: translateY(2px); }
+  .b-green { background: #38d66b; } .b-yellow { background: #f5c242; } .b-blue { background: #4d88ff; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #141917; border-top: 3px solid #000; display: flex; padding: 8px 6px; gap: 5px; justify-content: center; z-index: 30; }
+  .nav button { flex: 1; max-width: 96px; background: #262e2a; border: 2px solid #000; border-radius: 8px; color: #aaa; padding: 9px 2px; font-weight: 800; font-size: 11px; cursor: pointer; }
+  .nav button.active { background: #38d66b; color: #fff; }
+  input { background: #181e1b; border: 2.5px solid #000; border-radius: 8px; color: #fff; padding: 7px 10px; font-weight: 700; }
+</style>
+</head>
+<body>
 
+<div class="hud ol">
+  <div class="pill tap" onclick="go('profile')">
+    <span id="hud-dot" style="width:12px;height:12px;border-radius:50%;background:#ffe65d;border:2px solid #000;"></span>
+    <span id="hud-name">Flower</span>
+  </div>
+  <div class="pill">STARS: <span id="hud-stars" style="color:#ffe65d;">50</span></div>
+  <div class="pill">PACKS: <span id="hud-packs" style="color:#7eef6d;">5</span>/25 <span id="hud-timer" style="opacity:0.75;font-size:10px;">(MAX)</span></div>
+</div>
+<div class="wrap">
+  <div id="view-packs" class="view active">
+    <h1 class="ol">PETAL PACKS</h1>
+    <div class="sub ol">1 free pack of 5 petals every 5 mins (Max 25)</div>
+    <div id="pack-btn" class="pack-btn ol" onclick="openPack('garden')">
+      <div style="font-size:16px;">GARDEN PACK</div>
+      <div style="font-size:11px;opacity:0.9;">TAP TO OPEN (5 PETALS)</div>
+    </div>
+    <div id="pull-grid" class="grid"></div>
+  </div>
+
+  <div id="view-bag" class="view">
+    <h1 class="ol">PETAL BAG</h1>
+    <div id="dex-bar" class="sub ol">Index: 0 / 112 • Tap any petal to equip!</div>
+    <div class="stage-box">
+      <div class="flower-body" id="bag-flower"><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
+      <div class="orbit-ring" id="bag-orbit"></div>
+    </div>
+    <div class="loadout" id="loadout-bar"></div>
+    <div id="bag-grid" class="grid"></div>
+  </div>
+
+  <div id="view-craft" class="view">
+    <h1 class="ol">5-PETAL CRAFTING</h1>
+    <div class="sub ol">Fuse 5 matching petals to upgrade rarity</div>
+    <div id="craft-msg" class="ol" style="min-height:20px;color:#ffe65d;font-weight:800;font-size:13px;margin-bottom:8px;"></div>
+    <div id="craft-list"></div>
+  </div>
+
+  <div id="view-shop" class="view">
+    <h1 class="ol">SHOP</h1>
+    <div class="card ol">
+      <div><strong>+1 Garden Pack</strong><br><small style="opacity:0.75;">Instant 5-petal pack</small></div>
+      <button class="btn b-yellow ol" onclick="buyPack('garden', 50)">50 STARS</button>
+    </div>
+    <div class="card ol">
+      <div><strong style="color:#ff6b6b;">High-Tier Boss Pack</strong><br><small style="opacity:0.75;">Guaranteed Rare or better!</small></div>
+      <button class="btn b-blue ol" onclick="buyPack('boss', 250)">250 STARS</button>
+    </div>
+    <h3 class="ol" style="margin:14px 0 8px;">SELL EXTRAS</h3>
+    <div id="sell-list"></div>
+  </div>
+
+  <div id="view-trade" class="view">
+    <h1 class="ol">TRADING HUB</h1>
+    <div class="sub ol">Swap petals with garden traders</div>
+    <div id="trade-list"></div>
+    <button class="btn b-blue ol" style="margin-top:8px;" onclick="rollTrades(true)">REFRESH OFFERS (10 STARS)</button>
+  </div>
+
+  <div id="view-profile" class="view">
+    <h1 class="ol">PROFILE</h1>
+    <div class="card ol" style="flex-direction:column;gap:12px;text-align:center;padding:16px;">
+      <div class="stage-box" style="margin-bottom:4px;">
+        <div class="flower-body" id="prof-flower"><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
+        <div class="orbit-ring" id="prof-orbit"></div>
+      </div>
+      <div>
+        <input id="name-in" placeholder="Flower name..." maxlength="14">
+        <button class="btn b-green ol" onclick="saveName()">SAVE</button>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <span onclick="setColor('#ffe65d')" style="width:26px;height:26px;border-radius:50%;background:#ffe65d;border:2.5px solid #000;cursor:pointer;"></span>
+        <span onclick="setColor('#ff6b6b')" style="width:26px;height:26px;border-radius:50%;background:#ff6b6b;border:2.5px solid #000;cursor:pointer;"></span>
+        <span onclick="setColor('#5efaff')" style="width:26px;height:26px;border-radius:50%;background:#5efaff;border:2.5px solid #000;cursor:pointer;"></span>
+        <span onclick="setColor('#c77dff')" style="width:26px;height:26px;border-radius:50%;background:#c77dff;border:2.5px solid #000;cursor:pointer;"></span>
+        <span onclick="setColor('#ffffff')" style="width:26px;height:26px;border-radius:50%;background:#ffffff;border:2.5px solid #000;cursor:pointer;"></span>
+      </div>
+      <div style="font-size:12px;opacity:0.85;">Packs Opened: <strong id="stat-packs">0</strong> • Crafts Won: <strong id="stat-crafts">0</strong></div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button id="nav-packs" class="active" onclick="go('packs')">PACKS</button>
+  <button id="nav-bag" onclick="go('bag')">BAG</button>
+  <button id="nav-craft" onclick="go('craft')">CRAFT</button>
+  <button id="nav-shop" onclick="go('shop')">SHOP</button>
+  <button id="nav-trade" onclick="go('trade')">TRADE</button>
+</nav>
+<script>
+const RARITIES = [
+  { name: "Common", bg: "#7eef6d", chance: 50, craft: 64, sell: 2 },
+  { name: "Unusual", bg: "#ffe65d", chance: 76, craft: 32, sell: 5 },
+  { name: "Rare", bg: "#4d52e3", chance: 90, craft: 16, sell: 15 },
+  { name: "Epic", bg: "#861fde", chance: 96.5, craft: 8, sell: 40 },
+  { name: "Legendary", bg: "#de1f1f", chance: 99.0, craft: 4, sell: 120 },
+  { name: "Mythic", bg: "#1fdbde", chance: 99.7, craft: 2, sell: 400 },
+  { name: "Ultra", bg: "#ff2b75", chance: 99.95, craft: 1, sell: 1500 },
+  { name: "Super", bg: "#2bffa3", chance: 100, craft: 0, sell: 5000 }
+];
+
+const PETALS = [
+  { name: "Basic", svg: `<circle cx="32" cy="32" r="14" fill="#fff" stroke="#000" stroke-width="4"/>` },
+  { name: "Rose", svg: `<circle cx="32" cy="32" r="14" fill="#ff7aa8" stroke="#000" stroke-width="4"/><circle cx="32" cy="32" r="6" fill="#ff4785"/>` },
+  { name: "Stinger", svg: `<polygon points="32,12 46,48 18,48" fill="#333" stroke="#000" stroke-width="4" stroke-linejoin="round"/>` },
+  { name: "Light", svg: `<circle cx="23" cy="26" r="8" fill="#fff" stroke="#000" stroke-width="3.5"/><circle cx="41" cy="26" r="8" fill="#fff" stroke="#000" stroke-width="3.5"/><circle cx="32" cy="41" r="8" fill="#fff" stroke="#000" stroke-width="3.5"/>` },
+  { name: "Heavy", svg: `<circle cx="32" cy="32" r="18" fill="#777" stroke="#000" stroke-width="4.5"/>` },
+  { name: "Wing", svg: `<path d="M16 38 Q22 14 48 20 Q40 44 16 38Z" fill="#fff" stroke="#000" stroke-width="4"/>` },
+  { name: "Egg", svg: `<ellipse cx="32" cy="33" rx="13" ry="17" fill="#f5eedc" stroke="#000" stroke-width="4"/>` },
+  { name: "Iris", svg: `<circle cx="32" cy="32" r="13" fill="#9b4dff" stroke="#000" stroke-width="4"/>` },
+  { name: "Dice", svg: `<rect x="17" y="17" width="30" height="30" rx="6" fill="#fff" stroke="#000" stroke-width="4"/><circle cx="25" cy="25" r="2.5" fill="#000"/><circle cx="39" cy="39" r="2.5" fill="#000"/><circle cx="32" cy="32" r="2.5" fill="#000"/>` },
+  { name: "Magnet", svg: `<path d="M20 20 V34 A12 12 0 0 0 44 34 V20 H37 V34 A5 5 0 0 1 27 34 V20 Z" fill="#e63946" stroke="#000" stroke-width="3.5"/>` },
+  { name: "Lightning", svg: `<polygon points="36,12 20,34 31,34 27,52 44,29 33,29" fill="#5efaff" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/>` },
+  { name: "Cactus", svg: `<circle cx="32" cy="32" r="15" fill="#38b000" stroke="#000" stroke-width="4"/><circle cx="27" cy="27" r="2" fill="#000"/><circle cx="37" cy="35" r="2" fill="#000"/>` },
+  { name: "Bubble", svg: `<circle cx="32" cy="32" r="15" fill="rgba(255,255,255,0.45)" stroke="#fff" stroke-width="3.5"/><circle cx="26" cy="26" r="3" fill="#fff"/>` },
+  { name: "Starfish", svg: `<polygon points="32,12 37,25 51,25 40,34 44,48 32,39 20,48 24,34 13,25 27,25" fill="#ff9f1c" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/>` }
+];
+
+let db = JSON.parse(localStorage.getItem("florr_pro_v5")) || {
+  name: "Flower", color: "#ffe65d", stars: 50, packs: 5,
+  last: Date.now(), opened: 0, crafts: 0, inv: { "0:0": 5 }, deck: ["0:0"], seen: ["0:0"], trades: []
+};
+const save = () => localStorage.setItem("florr_pro_v5", JSON.stringify(db));
+
+function tick() {
+  const now = Date.now(), step = 5 * 60 * 1000;
+  const add = Math.floor((now - db.last) / step);
+  if (add > 0 && db.packs < 25) {
+    db.packs = Math.min(25, db.packs + add);
+    db.last = db.packs === 25 ? now : db.last + add * step;
+    save();
+  }
+  const left = db.packs >= 25 ? 0 : Math.ceil((step - (now - db.last)) / 1000);
+  document.getElementById("hud-packs").innerText = db.packs;
+  document.getElementById("hud-timer").innerText = db.packs >= 25 ? "(MAX)" : `(${Math.floor(left/60)}:${String(left%60).padStart(2,"0")})`;
+  document.getElementById("hud-stars").innerText = db.stars;
+  document.getElementById("hud-name").innerText = db.name;
+  document.getElementById("hud-dot").style.background = db.color;
+  document.getElementById("bag-flower").style.background = db.color;
+  document.getElementById("prof-flower").style.background = db.color;
+}
+setInterval(tick, 1000); tick();
+
+function tileHTML(pIdx, rIdx, count = null, delay = 0, clickFn = "") {
+  const p = PETALS[pIdx], r = RARITIES[rIdx];
+  return `<div class="tile ol ${count === null ? 'pop' : ''} ${rIdx >= 4 ? 'glow' : ''}" onclick="${clickFn}" style="background:${r.bg};animation-delay:${delay}s">
+    ${count !== null ? `<div class="t-cnt">x${count}</div>` : ""}
+    <svg viewBox="0 0 64 64">${p.svg}</svg>
+    <div class="t-name">${p.name}</div>
+  </div>`;
+}
+
+function openPack(mode) {
+  if (mode === "garden") {
+    if (db.packs <= 0) return alert("Out of packs! Wait 5 mins or buy one in Shop.");
+    if (db.packs === 25) db.last = Date.now();
+    db.packs--;
+  }
+  db.opened++;
+  const btn = document.getElementById("pack-btn");
+  btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+  const grid = document.getElementById("pull-grid");
+  grid.innerHTML = "";
+  for (let i = 0; i < 5; i++) {
+    const pIdx = Math.floor(Math.random() * PETALS.length);
+    let roll = Math.random() * 100;
+    if (mode === "boss" && roll < 76) roll = 76 + Math.random() * 24;
+    const rIdx = RARITIES.findIndex(x => roll <= x.chance);
+    const key = `${pIdx}:${rIdx}`;
+    db.inv[key] = (db.inv[key] || 0) + 1;
+    if (!db.seen.includes(key)) db.seen.push(key);
+    grid.innerHTML += tileHTML(pIdx, rIdx, null, i * 0.08);
+  }
+  save(); tick();
+}
+function toggleEquip(key) {
+  const idx = db.deck.indexOf(key);
+  if (idx > -1) db.deck.splice(idx, 1);
+  else if (db.deck.length < 5) db.deck.push(key);
+  else { db.deck.shift(); db.deck.push(key); }
+  save(); renderOrbit(); renderLoadout();
+}
+
+function renderOrbit() {
+  ["bag-orbit", "prof-orbit"].forEach(id => {
+    const ring = document.getElementById(id);
+    ring.innerHTML = "";
+    db.deck.forEach((key, i) => {
+      const [pIdx] = key.split(":").map(Number);
+      const angle = (360 / db.deck.length) * i;
+      ring.innerHTML += `<div class="orbit-petal" style="transform: rotate(${angle}deg) translate(54px) rotate(-${angle}deg);">
+        <svg viewBox="0 0 64 64" width="24" height="24">${PETALS[pIdx].svg}</svg>
+      </div>`;
+    });
+  });
+}
+
+function renderLoadout() {
+  const bar = document.getElementById("loadout-bar");
+  bar.innerHTML = "";
+  for (let i = 0; i < 5; i++) {
+    const key = db.deck[i];
+    if (key) {
+      const [pIdx, rIdx] = key.split(":").map(Number);
+      bar.innerHTML += `<div class="slot" onclick="toggleEquip('${key}')" style="background:${RARITIES[rIdx].bg};border:3px solid #000;">
+        <svg viewBox="0 0 64 64" width="32" height="32">${PETALS[pIdx].svg}</svg></div>`;
+    } else bar.innerHTML += `<div class="slot"></div>`;
+  }
+}
+
+function renderAll() {
+  const bag = document.getElementById("bag-grid"), craft = document.getElementById("craft-list"), sell = document.getElementById("sell-list");
+  bag.innerHTML = ""; craft.innerHTML = ""; sell.innerHTML = "";
+  document.getElementById("dex-bar").innerText = `Index: ${db.seen.length} / ${PETALS.length * RARITIES.length} • Tap any petal to equip!`;
+  document.getElementById("stat-packs").innerText = db.opened;
+  document.getElementById("stat-crafts").innerText = db.crafts;
+
+  const entries = Object.entries(db.inv).filter(([, c]) => c > 0)
+    .sort((a, b) => Number(b[0].split(":")[1]) - Number(a[0].split(":")[1]));
+
+  entries.forEach(([key, count]) => {
+    const [pIdx, rIdx] = key.split(":").map(Number);
+    const p = PETALS[pIdx], r = RARITIES[rIdx];
+    bag.innerHTML += tileHTML(pIdx, rIdx, count, 0, `toggleEquip('${key}')`);
+
+    sell.innerHTML += `<div class="card ol">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="width:14px;height:14px;border-radius:4px;background:${r.bg};border:2px solid #000;"></span>
+        <div><strong>${r.name} ${p.name}</strong> <small>(x${count})</small></div>
+      </div>
+      <button class="btn b-yellow ol" onclick="sellOne('${key}')">+${r.sell} STARS</button>
+    </div>`;
+
+    if (count >= 5 && rIdx < RARITIES.length - 1) {
+      craft.innerHTML += `<div class="card ol">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="width:14px;height:14px;border-radius:4px;background:${r.bg};border:2px solid #000;"></span>
+          <div><strong>${r.name} ${p.name}</strong><br><small style="opacity:0.8;">Owned: ${count} • Chance: ${r.craft}%</small></div>
+        </div>
+        <button class="btn b-green ol" onclick="doCraft('${key}')">CRAFT 5</button>
+      </div>`;
+    }
+  });
+  if (!craft.innerHTML) craft.innerHTML = `<div class="sub ol">Collect 5 of any matching petal to craft.</div>`;
+  renderOrbit(); renderLoadout(); renderTrades();
+}
+
+function doCraft(key) {
+  if ((db.inv[key] || 0) < 5) return;
+  const [pIdx, rIdx] = key.split(":").map(Number);
+  const p = PETALS[pIdx], r = RARITIES[rIdx];
+  db.inv[key] -= 5;
+  const msg = document.getElementById("craft-msg");
+  if (Math.random() * 100 < r.craft) {
+    const nextKey = `${pIdx}:${rIdx + 1}`;
+    db.inv[nextKey] = (db.inv[nextKey] || 0) + 1;
+    if (!db.seen.includes(nextKey)) db.seen.push(nextKey);
+    db.crafts++;
+    msg.innerText = `SUCCESS! Crafted ${RARITIES[rIdx + 1].name} ${p.name}!`;
+  } else {
+    const kept = Math.floor(Math.random() * 3) + 1;
+    db.inv[key] += kept;
+    msg.innerText = `FAILED! Salvaged ${kept} ${r.name} ${p.name}.`;
+  }
+  save(); renderAll();
+}
+
+function sellOne(key) {
+  if ((db.inv[key] || 0) <= 0) return;
+  const rIdx = Number(key.split(":")[1]);
+  db.inv[key]--; db.stars += RARITIES[rIdx].sell;
+  if (db.inv[key] <= 0) db.deck = db.deck.filter(x => x !== key);
+  save(); tick(); renderAll();
+}
+
+function buyPack(type, cost) {
+  if (db.stars < cost) return alert(`Need ${cost} Stars!`);
+  db.stars -= cost;
+  if (type === "garden") { db.packs++; save(); tick(); }
+  else { go("packs"); openPack("boss"); }
+}
+
+function rollTrades(paid) {
+  if (paid) {
+    if (db.stars < 10) return alert("Need 10 Stars!");
+    db.stars -= 10;
+  }
+  db.trades = [];
+  for (let i = 0; i < 3; i++) {
+    const p1 = Math.floor(Math.random() * PETALS.length);
+    const p2 = Math.floor(Math.random() * PETALS.length);
+    const r = Math.floor(Math.random() * 4);
+    db.trades.push({ give: `${p1}:${r}`, get: `${p2}:${r}` });
+  }
+  save(); tick(); renderTrades();
+}
+
+function renderTrades() {
+  if (!db.trades.length) return rollTrades(false);
+  const box = document.getElementById("trade-list");
+  box.innerHTML = "";
+  db.trades.forEach((t, i) => {
+    const [p1, r1] = t.give.split(":").map(Number);
+    const [p2, r2] = t.get.split(":").map(Number);
+    box.innerHTML += `<div class="card ol">
+      <div style="font-size:12px;">
+        Give: <strong style="color:${RARITIES[r1].bg}">${RARITIES[r1].name} ${PETALS[p1].name}</strong><br>
+        Get: <strong style="color:${RARITIES[r2].bg}">${RARITIES[r2].name} ${PETALS[p2].name}</strong>
+      </div>
+      <button class="btn b-green ol" onclick="swap(${i})">SWAP</button>
+    </div>`;
+  });
+}
+
+function swap(i) {
+  const t = db.trades[i];
+  if ((db.inv[t.give] || 0) < 1) return alert("You don't have that petal!");
+  db.inv[t.give]--; db.inv[t.get] = (db.inv[t.get] || 0) + 1;
+  if (!db.seen.includes(t.get)) db.seen.push(t.get);
+  db.trades.splice(i, 1);
+  save(); renderAll();
+}
+
+function saveName() {
+  const v = document.getElementById("name-in").value.trim();
+  if (v) db.name = v;
+  save(); tick();
+}
+function setColor(c) { db.color = c; save(); tick(); }
+
+function go(tab) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("view-" + tab).classList.add("active");
+  const nav = document.getElementById("nav-" + tab);
+  if (nav) nav.classList.add("active");
+  renderAll();
+}
+
+renderAll();
+</script>
+</body>
+</html>

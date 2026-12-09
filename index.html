@@ -1038,6 +1038,166 @@ return pool[Math.floor(Math.random() * pool.length)];
 </script>
    <script>document.body.innerHTML=document.body.innerHTML.replace(/\/\/ === 1\. PUT YOUR GAME VARIABLES HERE ===[\s\S]*?setInterval\(florrSaveProgress,\s*10000\);\s*\}\);\s*\}/g,"");</script>
 <script>setInterval(()=>{if(!window.isInfiniteRoll)return;for(let i=0;i<localStorage.length;i++){let k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.startsWith("{")){try{let d=JSON.parse(v);let changed=false;for(let p in d){if(/pack/i.test(p)&&typeof d[p]==="number"&&d[p]<25){d[p]=25;changed=true;}if(/star|coin/i.test(p)&&typeof d[p]==="number"&&d[p]<999999){d[p]=999999;changed=true;}}if(changed)localStorage.setItem(k,JSON.stringify(d));}catch(e){}}}},200);</script>
+<button id="acc-btn" type="button" style="position:fixed; top:10px; right:10px; z-index:99999; padding:6px 10px; font-size:12px; font-weight:bold; background:#2b2b2b; color:#fff; border:2px solid #111; border-radius:6px; cursor:pointer;">👤 Guest</button>
+
+<div id="acc-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); align-items:center; justify-content:center; z-index:100000; font-family:sans-serif;">
+  <div style="background:#262626; color:#fff; padding:20px; border-radius:10px; border:3px solid #111; width:270px; text-align:center; position:relative;">
+    <span id="acc-close" style="position:absolute; top:6px; right:12px; font-size:22px; cursor:pointer; color:#aaa;">&times;</span>
+    <h3 style="margin:0 0 10px 0; font-size:16px;">Account</h3>
+
+    <div id="acc-logged-out">
+      <input id="acc-user" type="text" placeholder="Username" maxlength="16" style="width:90%; padding:8px; margin-bottom:6px; border-radius:5px; border:2px solid #111; background:#181818; color:#fff;">
+      <input id="acc-pass" type="password" placeholder="Password" style="width:90%; padding:8px; margin-bottom:6px; border-radius:5px; border:2px solid #111; background:#181818; color:#fff;">
+      <div id="acc-msg" style="color:#ff6b6b; font-size:12px; min-height:16px; margin-bottom:6px;"></div>
+      <button id="acc-login-btn" type="button" style="padding:7px 12px; background:#7eef6d; color:#111; font-weight:bold; border:2px solid #111; border-radius:5px; cursor:pointer;">Log In</button>
+      <button id="acc-create-btn" type="button" style="padding:7px 12px; background:#ffe65d; color:#111; font-weight:bold; border:2px solid #111; border-radius:5px; cursor:pointer;">Create</button>
+    </div>
+
+    <div id="acc-logged-in" style="display:none;">
+      <p style="margin:6px 0; font-size:14px;">User: <strong id="acc-name-label" style="color:#7eef6d;"></strong></p>
+      <div id="acc-save-label" style="color:#aaa; font-size:12px; margin-bottom:10px;">Auto-saving...</div>
+      <button id="acc-save-btn" type="button" style="padding:7px 12px; background:#7eef6d; color:#111; font-weight:bold; border:2px solid #111; border-radius:5px; cursor:pointer;">Save Now</button>
+      <button id="acc-logout-btn" type="button" style="padding:7px 12px; background:#de1f1f; color:#fff; font-weight:bold; border:2px solid #111; border-radius:5px; cursor:pointer;">Log Out</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const USERS_KEY = "gacha_users_db";
+  const ACTIVE_KEY = "gacha_active_user";
+  const SAVE_PREFIX = "gacha_save_";
+
+  const btn = document.getElementById("acc-btn");
+  const modal = document.getElementById("acc-modal");
+  const msg = document.getElementById("acc-msg");
+
+  function getUsers() {
+    try { return JSON.parse(localStorage.getItem(USERS_KEY) || "{}"); }
+    catch { return {}; }
+  }
+
+  function getActiveUser() {
+    return localStorage.getItem(ACTIVE_KEY) || null;
+  }
+
+  // Clicks your game's own SAVE button if one exists, then snapshots all game keys
+  function saveToAccount() {
+    const user = getActiveUser();
+    if (!user) return;
+
+    // Trigger your game's built-in SAVE button silently if it exists
+    document.querySelectorAll("button").forEach(b => {
+      if (b.id !== "acc-save-btn" && b.textContent.trim().toUpperCase() === "SAVE") {
+        b.click();
+      }
+    });
+
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k !== USERS_KEY && k !== ACTIVE_KEY && !k.startsWith(SAVE_PREFIX)) {
+        data[k] = localStorage.getItem(k);
+      }
+    }
+    localStorage.setItem(SAVE_PREFIX + user, JSON.stringify(data));
+    const lbl = document.getElementById("acc-save-label");
+    if (lbl) lbl.textContent = "Saved at " + new Date().toLocaleTimeString();
+  }
+
+  function updateUI() {
+    const user = getActiveUser();
+    const users = getUsers();
+    if (user && users[user]) {
+      btn.textContent = "👤 " + users[user].display;
+      document.getElementById("acc-name-label").textContent = users[user].display;
+      document.getElementById("acc-logged-out").style.display = "none";
+      document.getElementById("acc-logged-in").style.display = "block";
+    } else {
+      btn.textContent = "👤 Guest";
+      document.getElementById("acc-logged-out").style.display = "block";
+      document.getElementById("acc-logged-in").style.display = "none";
+    }
+  }
+
+  btn.onclick = () => {
+    msg.textContent = "";
+    modal.style.display = "flex";
+    updateUI();
+  };
+
+  document.getElementById("acc-close").onclick = () => { modal.style.display = "none"; };
+  modal.onclick = (e) => { if (e.target === modal) modal.style.display = "none"; };
+
+  // CREATE ACCOUNT
+  document.getElementById("acc-create-btn").onclick = () => {
+    const rawUser = document.getElementById("acc-user").value.trim();
+    const pass = document.getElementById("acc-pass").value;
+    if (!rawUser || !pass) {
+      msg.textContent = "Enter a username and password.";
+      return;
+    }
+
+    const users = getUsers();
+    const key = rawUser.toLowerCase();
+    if (users[key]) {
+      msg.textContent = "this username is taken";
+      return;
+    }
+
+    users[key] = { display: rawUser, pass: pass };
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    localStorage.setItem(ACTIVE_KEY, key);
+    saveToAccount();
+    updateUI();
+  };
+
+  // LOG IN
+  document.getElementById("acc-login-btn").onclick = () => {
+    const rawUser = document.getElementById("acc-user").value.trim();
+    const pass = document.getElementById("acc-pass").value;
+    const users = getUsers();
+    const key = rawUser.toLowerCase();
+
+    if (!users[key] || users[key].pass !== pass) {
+      msg.textContent = "Invalid username or password.";
+      return;
+    }
+
+    // Clear current guest keys before restoring the logged-in account's save
+    Object.keys(localStorage).forEach(k => {
+      if (k !== USERS_KEY && k !== ACTIVE_KEY && !k.startsWith(SAVE_PREFIX)) {
+        localStorage.removeItem(k);
+      }
+    });
+
+    const saved = JSON.parse(localStorage.getItem(SAVE_PREFIX + key) || "{}");
+    Object.keys(saved).forEach(k => localStorage.setItem(k, saved[k]));
+
+    localStorage.setItem(ACTIVE_KEY, key);
+    location.reload();
+  };
+
+  document.getElementById("acc-save-btn").onclick = saveToAccount;
+
+  // LOG OUT
+  document.getElementById("acc-logout-btn").onclick = () => {
+    saveToAccount();
+    localStorage.removeItem(ACTIVE_KEY);
+    Object.keys(localStorage).forEach(k => {
+      if (k !== USERS_KEY && k !== ACTIVE_KEY && !k.startsWith(SAVE_PREFIX)) {
+        localStorage.removeItem(k);
+      }
+    });
+    location.reload();
+  };
+
+  // Auto-save every 3 seconds AND right before closing/refreshing the page
+  updateUI();
+  setInterval(saveToAccount, 3000);
+  window.addEventListener("beforeunload", saveToAccount);
+})();
+</script>
   </body>
 </html>
 <script>setTimeout(()=>{let w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode())if(n.nodeValue.includes("PUT YOUR GAME VARIABLES HERE"))n.nodeValue="";},100);</script>

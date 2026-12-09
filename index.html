@@ -414,32 +414,6 @@ renderAll();
 </script>
 </body>
 </html>
-<!-- ONE-BOX PROFILE & SAVE SYSTEM (Paste anywhere inside <body>) -->
-<button id="florr-profile-btn" onclick="florrOpenProfile()" style="padding:8px 14px; font-weight:bold; background:#2b2b2b; color:#fff; border:3px solid #1a1a1a; border-radius:8px; cursor:pointer;">👤 Guest</button>
-
-<div id="florr-profile-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); align-items:center; justify-content:center; z-index:9999; font-family:sans-serif;">
-  <div style="background:#2d2d2d; color:#fff; padding:22px; border-radius:12px; border:4px solid #1a1a1a; width:290px; text-align:center; position:relative;">
-    <span onclick="florrCloseProfile()" style="position:absolute; top:8px; right:12px; font-size:22px; cursor:pointer; color:#aaa;">&times;</span>
-    <h3 style="margin-top:0;">Player Profile</h3>
-
-    <div id="florr-auth-view">
-      <input id="florr-user-in" type="text" placeholder="Username" maxlength="16" style="width:90%; padding:9px; margin:5px 0; border-radius:6px; border:2px solid #1a1a1a; background:#1f1f1f; color:#fff;">
-      <input id="florr-pass-in" type="password" placeholder="Password" style="width:90%; padding:9px; margin:5px 0; border-radius:6px; border:2px solid #1a1a1a; background:#1f1f1f; color:#fff;">
-      <div id="florr-auth-msg" style="color:#ff6b6b; font-size:12px; min-height:16px; margin:4px 0;"></div>
-      <button onclick="florrLogin()" style="padding:8px 14px; background:#7eef6d; color:#111; font-weight:bold; border:2px solid #1a1a1a; border-radius:6px; cursor:pointer;">Log In</button>
-      <button onclick="florrRegister()" style="padding:8px 14px; background:#ffe65d; color:#111; font-weight:bold; border:2px solid #1a1a1a; border-radius:6px; cursor:pointer;">Create Account</button>
-    </div>
-
-    <div id="florr-account-view" style="display:none;">
-      <p style="margin:8px 0;">Logged in as <strong id="florr-display-name" style="color:#7eef6d;"></strong></p>
-      <div id="florr-save-msg" style="color:#aaa; font-size:12px; margin-bottom:12px;">Auto-saves every 10s</div>
-      <button onclick="florrSaveProgress()" style="padding:8px 14px; background:#7eef6d; color:#111; font-weight:bold; border:2px solid #1a1a1a; border-radius:6px; cursor:pointer;">Save Now</button>
-      <button onclick="florrLogout()" style="padding:8px 14px; background:#de1f1f; color:#fff; font-weight:bold; border:2px solid #1a1a1a; border-radius:6px; cursor:pointer;">Log Out</button>
-    </div>
-  </div>
-</div>
-
-<script>
 // === 1. PUT YOUR GAME VARIABLES HERE ===
 function getPlayerData() {
   return {
